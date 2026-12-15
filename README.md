@@ -96,3 +96,112 @@ AI-manipulated using computer vision and deep learning.
 ### Project Status
 
 Currently under development.
+## Week 1 – Image and Video Processing
+
+### Implementation
+
+The Week 1 implementation focuses on building an
+end-to-end video face extraction pipeline.
+
+Input Video → Frame Extraction → Face Detection
+→ Face Cropping → Saved Face Images
+
+### Completed Features
+
+- Image loading and resizing
+- BGR to RGB colour conversion
+- Image normalization and PyTorch tensor conversion
+- Uniform video frame sampling
+- Face detection using MediaPipe BlazeFace
+- Face cropping with boundary validation
+- Automatic saving of extracted faces
+- Command-line interface for pipeline execution
+
+### Libraries Used
+
+| Library | Purpose |
+|---|---|
+| OpenCV | Image and video processing |
+| NumPy | Array operations and frame sampling |
+| MediaPipe | Face detection |
+| PyTorch | Image tensor conversion |
+
+### Project Structure
+
+```text
+Deepfake-Detector-TL/
+├── src/
+│   ├── image_processing.py
+│   ├── frame_extraction.py
+│   ├── face_detection.py
+│   └── pipeline.py
+├── sample_outputs/
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+### Setup Instructions
+
+1. Clone the repository:
+
+```bash
+git clone -b feature/25116035-Anirudh https://github.com/anirudhgandla/Deepfake-Detector-TL.git
+cd Deepfake-Detector-TL
+```
+
+2. Install the required dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+3. Download the MediaPipe BlazeFace model:
+
+```bash
+python -c "from urllib.request import urlretrieve; urlretrieve('https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite', 'blaze_face_short_range.tflite')"
+```
+
+### How to Run
+
+```bash
+python src/pipeline.py --video "input_video.mp4" --model blaze_face_short_range.tflite --output output_faces --num_frames 10
+```
+
+Replace input_video.mp4 with the path to your input video.
+
+### Experimental Results
+
+The pipeline was tested successfully in Google Colab
+using a CPU runtime.
+
+| Parameter | Result |
+|---|---|
+| Video resolution | 3840 x 2160 |
+| Total video frames | 307 |
+| Sampled frames | 10 |
+| Frames with detected faces | 8 |
+| Frames without detections | 2 |
+| Saved face images | 8 |
+
+### Sample Outputs
+
+Extracted facial images are available in the
+sample_outputs directory.
+
+### Limitations
+
+- Face detection depends on lighting, visibility
+  and facial orientation.
+- Testing has currently been performed on one video.
+- Dependency installation in a fresh environment
+  has not yet been independently verified.
+- Deepfake classification is not yet implemented.
+
+### Week 1 Status
+
+The video face extraction pipeline has been
+successfully implemented and tested.
+
+The next stage will focus on deep learning,
+CNNs, Vision Transformers and deepfake classification.
