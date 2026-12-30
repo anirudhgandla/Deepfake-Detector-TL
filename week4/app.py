@@ -1,3 +1,4 @@
+import logging
 import streamlit as st
 import cv2
 import numpy as np
@@ -77,6 +78,7 @@ if mode == "Image Detection":
 
         if st.button("Analyse image", type="primary"):
 
+            stage = "image conversion"
             try:
                 with st.spinner("Analysing image..."):
 
@@ -85,7 +87,9 @@ if mode == "Image Detection":
                         cv2.COLOR_RGB2BGR
                     )
 
+                    stage = "face detector initialization"
                     with create_detector() as detector:
+                        stage = "face extraction"
                         faces = extract_faces(frame, detector)
 
                     if len(faces) == 0:
@@ -100,6 +104,7 @@ if mode == "Image Detection":
 
                         st.header("Full Image Analysis")
 
+                        stage = "full image classification"
                         full_prediction, full_confidence, full_scores = classify_face(image)
 
                         st.write(f"Prediction: **{full_prediction}**")
@@ -139,6 +144,7 @@ if mode == "Image Detection":
 
                             st.image(face_image, width=200)
 
+                            stage = "face classification"
                             prediction, confidence, scores = classify_face(face_image)
 
                             st.write(f"Prediction: **{prediction}**")
@@ -170,7 +176,8 @@ if mode == "Image Detection":
 
 
             except (ValueError, OSError, RuntimeError, cv2.error):
-                st.error("Image analysis failed. Check model availability and try again.")
+                logging.exception("Image analysis failed during %s", stage)
+                st.error(f"Image analysis failed during {stage}. Check the app logs.")
 
 # =====================================
 # VIDEO DETECTION
@@ -305,6 +312,7 @@ elif mode == "Video Detection":
 
             except (ValueError, OSError, RuntimeError, cv2.error):
 
+                logging.exception("Video analysis failed")
                 st.error("Could not analyse this video. Try a lower resolution MP4 or fewer frames.")
 
             finally:

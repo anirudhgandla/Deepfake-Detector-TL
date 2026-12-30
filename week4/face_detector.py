@@ -11,9 +11,13 @@ MODEL_PATH = Path(__file__).resolve().parent / "blaze_face_short_range.tflite"
 
 def create_detector(model_path=MODEL_PATH, confidence=0.5):
 
+    weights = Path(model_path).read_bytes()
+    if weights[4:8] != b"TFL3":
+        raise ValueError("Invalid BlazeFace model. Check the uploaded .tflite file.")
+
     options = vision.FaceDetectorOptions(
         base_options=python.BaseOptions(
-            model_asset_path=str(model_path)
+            model_asset_buffer=weights
         ),
         running_mode=vision.RunningMode.IMAGE,
         min_detection_confidence=confidence
