@@ -1,50 +1,128 @@
-# Deepfake detection for photos and short videos
+# Deepfake Detection — Week 2: Pre-trained Detector MVP
 
-A Streamlit research demo by Gandla Anirudh, IIT Roorkee. It uses MediaPipe to find faces and a pretrained Vision Transformer to estimate whether each face appears manipulated. A low score cannot establish authenticity.
+## Objective
 
-## Try it
+Build a working image deepfake detection web application using a pre-trained classifier from Hugging Face and the MediaPipe face extraction pipeline developed in Week 1. The application runs inference without training a new model.
 
-1. Choose **Image Detection** for a JPG or PNG, or **Video Detection** for an MP4, MOV or AVI. Use only media you have permission to upload. The upload limit is 40 MB.
-2. For a photo, select **Analyse image**. Compare the full photo with each face crop. If the labels disagree, treat the result as inconclusive.
-3. For a video, start with 10 frames and Maximum. Select **Analyse video**. Read the frame chart alongside the number of frames with faces. A single high score can change the prediction.
+## Features
 
-## How it works
+- Upload JPG, JPEG and PNG images through a Streamlit interface.
+- Automatically detect and crop human faces using MediaPipe BlazeFace.
+- Analyse the original image and each detected face using a pre-trained Vision Transformer (ViT).
+- Display Realism and Deepfake scores, predicted labels and model confidence.
+- Flag disagreements between full-image and face-level predictions as inconclusive.
+- Handle images without detectable faces and invalid or corrupted image files.
+- Cache the loaded classifier in memory to avoid repeated initialization.
 
-OpenCV samples 5 to 30 evenly spaced frames, capped at the available frame count. MediaPipe BlazeFace locates faces in each frame. The app crops each bounding box, converts BGR to RGB and runs [the pretrained classifier](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model) in inference mode. Softmax converts its two outputs to scores labelled Realism and Deepfake.
+## Pipeline
 
-For video, the highest face score represents each frame. Frames without faces are skipped. If none has a face, the result is inconclusive. Maximum selects the highest frame score, Mean averages all scored frames, and Top 3 averages up to three highest scores. A video score of 50% or higher triggers the Fake label. These scores are not calibrated probabilities.
+```text
+Upload image -> Validate and preview -> MediaPipe face detection
+                                          |
+                                 No faces? Show warning
+                                          |
+                                    Faces detected
+                                    /             \
+                            Original image      Cropped faces
+                                    \             /
+                                 ViT classification
+                                          |
+                               Softmax + label mapping
+                                          |
+                         Display scores and compare predictions
+```
 
-## What the evaluation showed
+The classifier preprocesses RGB images to 224 x 224 pixels. It produces two logits, which are converted into scores using Softmax. The output class mapping is read from the model configuration: `0 = Realism`, `1 = Deepfake`. A disagreement between the two input types is reported rather than combined into a single unvalidated score.
 
-On 106 SDFVD videos (53 genuine and 53 manipulated), we sampled 10 frames per video. Four videos had no detected faces. We counted these in the denominator and gave no credit for them.
+## Project files
 
-| Method | Correct | Accuracy |
-| --- | ---: | ---: |
-| Maximum | 61/106 | 57.55% |
-| Top 3 average | 56/106 | 52.83% |
-| Mean | 55/106 | 51.89% |
+| File | Responsibility |
+| --- | --- |
+| `app.py` | Streamlit interface and pipeline integration |
+| `face_detector.py` | MediaPipe detector creation and face cropping |
+| `classifier.py` | Cached model loading, preprocessing and inference |
+| `blaze_face_short_range.tflite` | Required face detector asset; download if absent |
+| `requirements.txt` | Direct Python dependencies |
+| `.gitignore` | Excludes virtual environments, caches and other generated files |
+| `README.md` | Setup, implementation and testing documentation |
 
-| Actual class | Called real | Called fake | Inconclusive |
-| --- | ---: | ---: | ---: |
-| Genuine | 39 | 12 | 2 |
-| Manipulated | 29 | 22 | 2 |
+## Setup and execution
 
-Maximum caught 22 of 53 manipulated videos (41.51%). It also flagged 12 genuine videos. We selected Maximum on this same dataset, so a new evaluation set is needed to estimate generalization. These figures do not measure photo accuracy. The model sees individual frames and does not check audio or motion.
+The working prototype was tested on Windows with Python 3.13.5 and CPU-only PyTorch. Run these commands in Command Prompt from the directory containing `app.py`.
 
-Run `python metrics.py` to reproduce the tables from the saved scores in [aggregation_results.csv](aggregation_results.csv). No source media is included.
-
-## Run locally
-
-Use Python 3.13 and a new virtual environment. On Windows PowerShell, run these commands from the week4 directory.
-
-~~~powershell
+```bat
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
-~~~
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install torch==2.16.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+```
 
-The first analysis needs internet access to download the classifier. Later requests reuse the cached model. The face detector weights are included. Use smaller clips if memory is limited. Photos are limited to 16 megapixels and sampled video frames to an estimated 240 MiB. The app attempts to remove each temporary video after analysis.
+If `blaze_face_short_range.tflite` is not already present beside `face_detector.py`, download it from the model repository:
 
-## Streamlit Community Cloud
+```bat
+hf download litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range blaze_face_short_range.tflite --local-dir .
+```
 
-Select branch feature/25116035-Anirudh-Week4, entry point week4/app.py and Python 3.13. The requirements file lists Python dependencies, including CPU builds of PyTorch. The packages.txt file lists Linux libraries. Both upload widgets enforce a 40 MB limit.
+Launch the app:
+
+```bat
+python -m streamlit run app.py
+```
+
+Open `http://localhost:8501` in a browser. Upload an image and select **Detect Deepfake**. An internet connection is required for the initial download of the Hugging Face classifier weights. The weights are cached locally and are not included in the repository.
+
+The installed development environment passed `pip check`. The simplified requirements file and these setup instructions have not yet been independently tested in a fresh environment.
+
+## Model and tools
+
+- Face detection: MediaPipe Tasks API and BlazeFace short-range model.
+- Classification: `prithivMLmods/Deep-Fake-Detector-v2-Model` (Vision Transformer), loaded with Hugging Face Transformers and PyTorch.
+- Image handling: OpenCV, Pillow and NumPy.
+- Interface: Streamlit.
+
+## Preliminary experiments
+
+The following scores were observed during manual testing of three images. Ground-truth labels are based on the developer's identification of the two synthetic images and the assumption that the first photograph is genuine.
+
+| Test image | Expected label | Cropped-face fake score | Full-image fake score | Result |
+| --- | --- | ---: | ---: | --- |
+| Photograph | Realism | 12.62% | 70.20% | Disagreement |
+| AI-generated image 1 | Deepfake | 38.72% | 71.91% | Disagreement |
+| AI-generated image 2 | Deepfake | 40.55% | 73.92% | Disagreement |
+
+The cropped-face method classified one of these three samples correctly, while the full-image method classified two correctly, under the assumed labels. These observations motivated the dual-analysis interface. They do not establish overall model accuracy or demonstrate that dual analysis improves accuracy.
+
+### Functional testing
+
+| Test | Observed outcome |
+| --- | --- |
+| Image upload, preview and inference | Completed successfully |
+| Full-image and cropped-face analysis | Scores displayed separately |
+| Conflicting predictions | Inconclusive warning displayed |
+| Multiple faces | Independent face analysis worked, as confirmed during manual testing |
+| Image without a face | No-face warning displayed |
+| Blurry image | No face detected; application continued without crashing |
+| Corrupted JPG | Invalid-image error displayed without a traceback |
+
+## Limitations
+
+- The classifier can produce false positives and false negatives, even with high confidence.
+- Cropping and resizing can change the model's predictions. The cause of the observed differences has not been established.
+- Small, blurry or sideways faces may not be detected.
+- Full-image and face-level scores are not independent evidence; both come from the same model.
+- Softmax scores are not calibrated probabilities of authenticity. Agreement does not prove that an image is real or fake.
+- Testing so far is exploratory, not a formal benchmark evaluation. This MVP should not be used as definitive evidence of manipulation.
+
+## Next milestones
+
+**Week 3:** Sample frames from short videos, detect and classify faces, aggregate predictions over time, compare models and evaluate on a labelled public benchmark subset using accuracy and confusion matrices.
+
+**Week 4:** Polish the interface, deploy the application, finalize documentation and record a two-minute demonstration.
+
+## Model credits
+
+- [Deep-Fake-Detector-v2-Model by prithivMLmods](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model) — model card lists Apache-2.0.
+- [MediaPipe BlazeFace short-range model](https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range) — model card lists Apache-2.0.
+
+The pre-trained models are third-party assets. Their respective license and attribution requirements apply; this project does not claim ownership of their weights.
