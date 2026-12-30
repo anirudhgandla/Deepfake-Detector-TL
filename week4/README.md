@@ -1,128 +1,63 @@
-# Deepfake Detection — Week 2: Pre-trained Detector MVP
+# Deepfake Detector
 
-## Objective
+## Installation
 
-Build a working image deepfake detection web application using a pre-trained classifier from Hugging Face and the MediaPipe face extraction pipeline developed in Week 1. The application runs inference without training a new model.
+Clone the repository:
 
-## Features
-
-- Upload JPG, JPEG and PNG images through a Streamlit interface.
-- Automatically detect and crop human faces using MediaPipe BlazeFace.
-- Analyse the original image and each detected face using a pre-trained Vision Transformer (ViT).
-- Display Realism and Deepfake scores, predicted labels and model confidence.
-- Flag disagreements between full-image and face-level predictions as inconclusive.
-- Handle images without detectable faces and invalid or corrupted image files.
-- Cache the loaded classifier in memory to avoid repeated initialization.
-
-## Pipeline
-
-```text
-Upload image -> Validate and preview -> MediaPipe face detection
-                                          |
-                                 No faces? Show warning
-                                          |
-                                    Faces detected
-                                    /             \
-                            Original image      Cropped faces
-                                    \             /
-                                 ViT classification
-                                          |
-                               Softmax + label mapping
-                                          |
-                         Display scores and compare predictions
+```bash
+git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
+cd Deepfake-Detector-TL
 ```
 
-The classifier preprocesses RGB images to 224 x 224 pixels. It produces two logits, which are converted into scores using Softmax. The output class mapping is read from the model configuration: `0 = Realism`, `1 = Deepfake`. A disagreement between the two input types is reported rather than combined into a single unvalidated score.
+Install dependencies:
 
-## Project files
-
-| File | Responsibility |
-| --- | --- |
-| `app.py` | Streamlit interface and pipeline integration |
-| `face_detector.py` | MediaPipe detector creation and face cropping |
-| `classifier.py` | Cached model loading, preprocessing and inference |
-| `blaze_face_short_range.tflite` | Required face detector asset; download if absent |
-| `requirements.txt` | Direct Python dependencies |
-| `.gitignore` | Excludes virtual environments, caches and other generated files |
-| `README.md` | Setup, implementation and testing documentation |
-
-## Setup and execution
-
-The working prototype was tested on Windows with Python 3.13.5 and CPU-only PyTorch. Run these commands in Command Prompt from the directory containing `app.py`.
-
-```bat
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install --upgrade pip
-python -m pip install torch==2.16.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements.txt
+```bash
+pip install -r requirements.txt
 ```
 
-If `blaze_face_short_range.tflite` is not already present beside `face_detector.py`, download it from the model repository:
 
-```bat
-hf download litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range blaze_face_short_range.tflite --local-dir .
-```
 
-Launch the app:
+### 📖 Detailed Description
 
-```bat
-python -m streamlit run app.py
-```
+AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
 
-Open `http://localhost:8501` in a browser. Upload an image and select **Detect Deepfake**. An internet connection is required for the initial download of the Hugging Face classifier weights. The weights are cached locally and are not included in the repository.
+**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
 
-The installed development environment passed `pip check`. The simplified requirements file and these setup instructions have not yet been independently tested in a fresh environment.
+### 🎯 Pre-requisites & What You’ll Learn
 
-## Model and tools
+- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
+- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
+### 📅 4-Week Roadmap (Learn + Build)
 
-- Face detection: MediaPipe Tasks API and BlazeFace short-range model.
-- Classification: `prithivMLmods/Deep-Fake-Detector-v2-Model` (Vision Transformer), loaded with Hugging Face Transformers and PyTorch.
-- Image handling: OpenCV, Pillow and NumPy.
-- Interface: Streamlit.
+- **Week 1 — Python CV & ML Foundations (Learn)**
+    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
+    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
+    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
+- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
+    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
+    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
+    - *Milestone:* Working image deepfake detector web app.
+- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
+    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
+    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
+    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
+- **Week 4 — Polish, Deploy & Demo**
+    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
+    - Write a clear README explaining the pipeline and record your 2-minute demo video.
 
-## Preliminary experiments
+---
 
-The following scores were observed during manual testing of three images. Ground-truth labels are based on the developer's identification of the two synthetic images and the assumption that the first photograph is genuine.
+### 📚 Learning & Implementation Resources
 
-| Test image | Expected label | Cropped-face fake score | Full-image fake score | Result |
-| --- | --- | ---: | ---: | --- |
-| Photograph | Realism | 12.62% | 70.20% | Disagreement |
-| AI-generated image 1 | Deepfake | 38.72% | 71.91% | Disagreement |
-| AI-generated image 2 | Deepfake | 40.55% | 73.92% | Disagreement |
+- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
+- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
+- **Face Extraction:** MediaPipe Face Detector (Python)
+- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
 
-The cropped-face method classified one of these three samples correctly, while the full-image method classified two correctly, under the assumed labels. These observations motivated the dual-analysis interface. They do not establish overall model accuracy or demonstrate that dual analysis improves accuracy.
+---
 
-### Functional testing
+### 📦 Deliverables
 
-| Test | Observed outcome |
-| --- | --- |
-| Image upload, preview and inference | Completed successfully |
-| Full-image and cropped-face analysis | Scores displayed separately |
-| Conflicting predictions | Inconclusive warning displayed |
-| Multiple faces | Independent face analysis worked, as confirmed during manual testing |
-| Image without a face | No-face warning displayed |
-| Blurry image | No face detected; application continued without crashing |
-| Corrupted JPG | Invalid-image error displayed without a traceback |
-
-## Limitations
-
-- The classifier can produce false positives and false negatives, even with high confidence.
-- Cropping and resizing can change the model's predictions. The cause of the observed differences has not been established.
-- Small, blurry or sideways faces may not be detected.
-- Full-image and face-level scores are not independent evidence; both come from the same model.
-- Softmax scores are not calibrated probabilities of authenticity. Agreement does not prove that an image is real or fake.
-- Testing so far is exploratory, not a formal benchmark evaluation. This MVP should not be used as definitive evidence of manipulation.
-
-## Next milestones
-
-**Week 3:** Sample frames from short videos, detect and classify faces, aggregate predictions over time, compare models and evaluate on a labelled public benchmark subset using accuracy and confusion matrices.
-
-**Week 4:** Polish the interface, deploy the application, finalize documentation and record a two-minute demonstration.
-
-## Model credits
-
-- [Deep-Fake-Detector-v2-Model by prithivMLmods](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model) — model card lists Apache-2.0.
-- [MediaPipe BlazeFace short-range model](https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range) — model card lists Apache-2.0.
-
-The pre-trained models are third-party assets. Their respective license and attribution requirements apply; this project does not claim ownership of their weights.
+- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
+- [ ]  Deployed Streamlit / HuggingFace Spaces web app
+- [ ]  GitHub repo with accuracy notes + 2-minute demo video
